@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI代理决策研究</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        h2 {
+            color: #3498db;
+            margin: 25px 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        h3 {
+            color: #2980b9;
+            margin: 20px 0 10px 0;
+        }
+        
+        p {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .btn {
+            display: inline-block;
+            background-color: #3498db;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            transition: background-color 0.3s;
+            margin: 10px 0;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-primary {
+            background-color: #2ecc71;
+        }
+        
+        .btn-primary:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-fullscreen {
+            background-color: #9b59b6;
+        }
+        
+        .btn-fullscreen:hover {
+            background-color: #8e44ad;
+        }
+        
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .choice-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .choice-option {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .choice-option:hover {
+            border-color: #3498db;
+            background-color: #f8fafc;
+        }
+        
+        .choice-option.selected {
+            border-color: #2ecc71;
+            background-color: #eafaf1;
+        }
+        
+        .scale-container {
+            margin: 20px 0;
+        }
+        
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .scale-options {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .scale-option {
+            text-align: center;
+            cursor: pointer;
+        }
+        
+        .scale-option input {
+            margin-bottom: 5px;
+        }
+        
+        .waiting-container {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+            margin: 15px 0;
+        }
+        
+        .ai-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 15px auto;
+            display: block;
+            border: 3px solid #3498db;
+        }
+        
+        .chat-container {
+            max-width: 600px;
+            margin: 20px auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #f9f9f9;
+        }
+        
+        .chat-header {
+            background-color: #3498db;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+            background-color: #f0f2f5;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+        
+        .ai-message {
+            justify-content: flex-start;
+        }
+        
+        .user-message {
+            justify-content: flex-end;
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            position: relative;
+        }
+        
+        .ai-message .message-content {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .user-message .message-content {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .user-message .message-avatar {
+            order: 2;
+            margin-right: 0;
+            margin-left: 10px;
+        }
+        
+        .chat-input-container {
+            padding: 15px;
+            background-color: white;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .chat-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .chat-input-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .checkbox-group, .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .checkbox-option, .radio-option {
+            display: flex;
+            align-items: center;
+        }
+        
+        .checkbox-option input, .radio-option input {
+            margin-right: 8px;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background-color: #ecf0f1;
+            border-radius: 3px;
+            margin: 30px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background-color: #3498db;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .step-counter {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        #fullscreen-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #fullscreen-warning.hidden {
+            display: none;
+        }
+        
+        .data-summary {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        /* 新增下载相关样式 */
+        .download-container {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .download-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .btn-download {
+            background-color: #2ecc71;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-download:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-copy {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-copy:hover {
+            background-color: #2980b9;
+        }
+        
+        .download-instructions {
+            background-color: #e8f4fd;
+            border: 1px solid #b6e0fe;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: left;
+            font-size: 14px;
+        }
+        
+        .data-json {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+        }
+        
+        .success-message {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .error-message {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .csv-preview {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <!-- 全屏提示 -->
+    <div id="fullscreen-warning" class="hidden">
+        <p>实验期间请保持全屏模式。如果退出全屏，数据可能无法正确记录。</p>
+    </div>
+    
+    <!-- 进度条 -->
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+    <div class="step-counter">步骤 <span id="current-step">1</span> / <span id="total-steps">9</span></div>
+    
+    <!-- 实验步骤容器 -->
+    <div id="step-container">
+        <!-- 步骤1: 欢迎与知情同意 -->
+        <div class="container step" id="step1">
+            <h1>AI代理决策研究</h1>
+            <p>欢迎参加本次研究！本实验整个过程约需5-7分钟。您的回答将被匿名处理，仅用于学术研究。请根据您的真实感受和想法作答。感谢您的参与！</p>
+            <p><strong>实验须知：</strong></p>
+            <ul style="margin-left: 20px; margin-bottom: 20px;">
+                <li>实验期间请保持专注，不要中途退出</li>
+                <li>所有问题没有正确或错误答案，请按照真实感受回答</li>
+                <li>实验数据将完全匿名，仅用于学术研究</li>
+                <li>实验完成后请下载您的数据文件并发送给研究者</li>
+            </ul>
+            <p>请点击下方按钮进入全屏模式，实验未完成之前请勿退出全屏。</p>
+            <button class="btn btn-fullscreen" id="enter-fullscreen">进入全屏模式并开始实验</button>
+        </div>
+        
+        <!-- 步骤2: 场景引入与AI图片展示 -->
+        <div class="container step hidden" id="step2">
+            <h2>场景引入</h2>
+            <p>假设，您目前手头有<strong>￥50,000</strong>闲置现金，计划将其存入银行进行投资，以实现资产增值。</p>
+            <p>于是您联系了银行，希望获得专业的建议。</p>
+            
+            <!-- AI图片插入位置 -->
+            <div id="ai-avatar-container" style="text-align: center; margin: 20px 0;">
+                <!-- AI头像将根据实验条件动态显示 -->
+            </div>
+            
+            <p>银行收到了您的请求，并安排了一位AI助手为您服务。这位AI助手将问您一系列问题以了解您的需求。</p>
+            <button class="btn btn-primary" id="to-step3">开始与AI助手对话</button>
+        </div>
+        
+        <!-- 步骤3: AI提问（聊天对话框形式） -->
+        <div class="container step hidden" id="step3">
+            <h2>AI助手咨询</h2>
+            <p>请回答AI助手的以下问题：</p>
+            
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div id="chat-ai-avatar" style="display: inline-block; vertical-align: middle;">
+                        <!-- 聊天框中的AI头像 -->
+                    </div>
+                    <span style="vertical-align: middle; margin-left: 10px;">AI助手</span>
+                </div>
+                
+                <div class="chat-messages" id="chat-messages">
+                    <!-- 聊天消息将动态添加 -->
+                </div>
+                
+                <div class="chat-input-container" id="chat-input-area">
+                    <!-- 聊天输入区域将根据问题类型动态变化 -->
+                </div>
+            </div>
+            
+            <button class="btn btn-primary hidden" id="to-step4">继续</button>
+        </div>
+        
+        <!-- 步骤4: 固定等待阶段 -->
+        <div class="container step hidden" id="step4">
+            <div class="waiting-container">
+                <h2>正在处理您的信息</h2>
+                <div class="loading-spinner"></div>
+                <p>正在提交您的信息...</p>
+                <p>AI助手正在分析您的资料并寻找匹配的投资优惠，请稍候...</p>
+                <div class="timer" id="timer">15</div>
+                <p>剩余时间（秒）</p>
+            </div>
+        </div>
+        
+        <!-- 步骤5: 跨期选择任务 -->
+        <div class="container step hidden" id="step5">
+            <h2>投资奖励选择</h2>
+            <p>AI助手已为您筛选出两个专属的一次性投资奖励优惠。请在查看具体投资产品前，选择您更偏好的奖励方案：</p>
+            
+            <div class="choice-container">
+                <div class="choice-option" data-choice="A">
+                    <h3>选项 A</h3>
+                    <p><strong>立即获得 ￥500 的现金奖励。</strong></p>
+                </div>
+                
+                <div class="choice-option" data-choice="B">
+                    <h3>选项 B</h3>
+                    <p><strong>30天（约1个月）后获得 ￥550 的现金奖励。</strong></p>
+                    <p style="color: #7f8c8d; font-size: 14px;">(比立即获得多￥50)</p>
+                </div>
+            </div>
+            
+            <p style="font-style: italic; color: #7f8c8d;">请点击您选择的选项，然后点击"继续"按钮</p>
+            
+            <button class="btn btn-primary" id="to-step6" disabled>继续</button>
+        </div>
+        
+        <!-- 步骤6: 中介变量与操纵检验测量 -->
+        <div class="container step hidden" id="step6">
+            <h2>问卷调查</h2>
+            <p>请根据您刚才的体验回答以下问题：</p>
+            
+            <div class="scale-container">
+                <p>在刚才做选择时，您感觉"30天后"这个时间点离现在有多远？</p>
+                <div class="scale-labels">
+                    <span>非常近</span>
+                    <span>非常远</span>
+                </div>
+                <div class="scale-options" id="time-perception-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <div class="scale-container">
+                <p>您认为刚才这位AI助手处理信息、给出建议的速度有多快？</p>
+                <div class="scale-labels">
+                    <span>非常慢</span>
+                    <span>非常快</span>
+                </div>
+                <div class="scale-options" id="speed-perception-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <div class="scale-container">
+                <p>您觉得刚才这位AI助手在多大程度上让人感到温暖、友好？</p>
+                <div class="scale-labels">
+                    <span>非常不温暖</span>
+                    <span>非常温暖</span>
+                </div>
+                <div class="scale-options" id="warmth-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+                
+                <p>您认为刚才这位AI助手在推荐金融产品方面具备多高的专业水平？</p>
+                <div class="scale-labels">
+                    <span>非常不专业</span>
+                    <span>非常专业</span>
+                </div>
+                <div class="scale-options" id="expertise-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" id="to-step7" disabled>继续</button>
+        </div>
+        
+        <!-- 步骤7: 控制变量测量 -->
+        <div class="container step hidden" id="step7">
+            <h2>其他问题</h2>
+            
+            <div class="scale-container">
+                <p>您对这位AI助手给出的建议有多信任？</p>
+                <div class="scale-labels">
+                    <span>完全不信任</span>
+                    <span>完全信任</span>
+                </div>
+                <div class="scale-options" id="trust-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <div class="scale-container">
+                <p>您对这家银行的整体印象如何？</p>
+                <div class="scale-labels">
+                    <span>非常负面</span>
+                    <span>非常正面</span>
+                </div>
+                <div class="scale-options" id="bank-impression-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <div class="scale-container">
+                <p>您在金融投资方面有多丰富的经验？</p>
+                <div class="scale-labels">
+                    <span>几乎没有</span>
+                    <span>非常多</span>
+                </div>
+                <div class="scale-options" id="investment-exp-scale">
+                    <!-- 选项通过JS生成 -->
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" id="to-step8" disabled>继续</button>
+        </div>
+        
+        <!-- 步骤8: 注意力检查与人口统计学信息 -->
+        <div class="container step hidden" id="step8">
+            <h2>最后几个问题</h2>
+            
+            <div class="form-group">
+                <p>在本研究的情景中，您计划投资的金额是多少？</p>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="attention-1000" name="attention" value="1000">
+                        <label for="attention-1000">￥1,000</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="attention-5000" name="attention" value="5000">
+                        <label for="attention-5000">￥5,000</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="attention-10000" name="attention" value="10000">
+                        <label for="attention-10000">￥10,000</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="attention-50000" name="attention" value="50000">
+                        <label for="attention-50000">￥50,000</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <p>最后，请您填写您的基本信息。</p>
+                
+                <label for="age">年龄：</label>
+                <input type="number" id="age" min="18" max="100" placeholder="请输入您的年龄">
+                
+                <label for="gender" style="margin-top: 15px;">性别：</label>
+                <select id="gender">
+                    <option value="">请选择</option>
+                    <option value="male">男性</option>
+                    <option value="female">女性</option>
+                    <option value="other">其他</option>
+                    <option value="prefer-not-to-say">不愿透露</option>
+                </select>
+                
+                <label for="education" style="margin-top: 15px;">教育程度：</label>
+                <select id="education">
+                    <option value="">请选择</option>
+                    <option value="high-school">高中及以下</option>
+                    <option value="associate">大专</option>
+                    <option value="bachelor">本科</option>
+                    <option value="master">硕士</option>
+                    <option value="phd">博士及以上</option>
+                </select>
+            </div>
+            
+            <button class="btn btn-primary" id="to-step9" disabled>提交并完成实验</button>
+        </div>
+        
+        <!-- 步骤9: 结束语 -->
+        <div class="container step hidden" id="step9">
+            <h1>实验完成</h1>
+            <p>研究任务已完成，感谢您的认真参与！</p>
+            <p>您的数据已成功记录，将用于学术研究分析。请务必下载您的实验数据文件并发送给研究者。</p>
+            
+            <div class="data-summary">
+                <h3>实验数据摘要</h3>
+                <div id="data-summary-content">
+                    <!-- 数据摘要将通过JavaScript动态生成 -->
+                </div>
+                <p style="margin-top: 10px; font-size: 12px;">注：以上为实验数据摘要，实际研究将使用完整匿名数据。</p>
+            </div>
+            
+            <!-- 新增下载数据区域 -->
+            <div class="download-container">
+                <h3>下载实验数据</h3>
+                <p>请下载您的实验数据文件，并将文件发送给研究者。文件名包含您的匿名ID和完成时间。</p>
+                
+                <div class="download-buttons">
+                    <button class="btn-download" id="download-data">下载数据文件 (.csv)</button>
+                    <button class="btn-copy" id="copy-data">复制数据到剪贴板</button>
+                </div>
+                
+                <div class="success-message" id="success-message">
+                    ✓ 数据已成功下载/复制！
+                </div>
+                
+                <div class="error-message" id="error-message">
+                    下载失败，请尝试复制数据或截图保存。
+                </div>
+                
+                <div class="download-instructions">
+                    <p><strong>操作说明：</strong></p>
+                    <ol style="margin-left: 20px; margin-top: 10px;">
+                        <li>点击"下载数据文件"按钮保存CSV文件到您的电脑</li>
+                        <li>CSV文件可以用Excel、Numbers或文本编辑器打开</li>
+                        <li>将下载的.csv文件通过邮件、微信等方式发送给研究者</li>
+                        <li>如果下载失败，可以点击"复制数据到剪贴板"，然后将内容粘贴到文本文件中保存</li>
+                    </ol>
+                </div>
+                
+                <!-- 可选：显示CSV数据预览 -->
+                <details style="margin-top: 20px; text-align: left;">
+                    <summary>查看数据预览（可选）</summary>
+                    <div class="csv-preview" id="csv-preview">
+                        <!-- CSV数据将在这里显示 -->
+                    </div>
+                </details>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn" id="exit-fullscreen">退出全屏</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 实验数据对象
+        const experimentData = {
+            participantId: generateParticipantId(),
+            condition: null, // 将被随机分配：robot, male, female
+            startTime: new Date().toISOString(),
+            steps: {},
+            endTime: null,
+            totalTime: null,
+            dataVersion: "1.0",
+            experimentName: "AI代理决策研究"
+        };
+
+        // AI提问的问题列表
+        const aiQuestions = [
+            {
+                id: 'family-size',
+                text: '为了更好地了解您的需求，首先请问您的家庭规模是？',
+                type: 'number',
+                placeholder: '请输入家庭人数'
+            },
+            {
+                id: 'employment',
+                text: '请问您的就业状况是？',
+                type: 'radio',
+                options: ['全职', '兼职', '学生', '其他']
+            },
+            {
+                id: 'risk-preference',
+                text: '最后，请问您对投资风险的偏好是？',
+                type: 'radio',
+                options: ['非常保守', '比较保守', '中立', '比较进取', '非常进取']
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+
+        // 生成随机的参与者ID
+        function generateParticipantId() {
+            return 'P' + Date.now() + Math.floor(Math.random() * 1000);
+        }
+
+        // 随机分配实验条件
+        function assignCondition() {
+            const conditions = ['robot', 'male', 'female'];
+            const randomIndex = Math.floor(Math.random() * conditions.length);
+            return conditions[randomIndex];
+        }
+
+        // 获取AI头像URL
+        function getAIAvatarUrl(condition) {
+            switch(condition) {
+                case 'robot':
+                    return '1.jpg';
+                case 'male':
+                    return '2.jpg';
+                case 'female':
+                    return '3.jpg';
+                default:
+                    return '1.jpg';
+            }
+        }
+
+        // 初始化实验
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("DOM已加载，初始化实验...");
+            
+            // 分配实验条件
+            experimentData.condition = assignCondition();
+            
+            // 设置步骤总数
+            document.getElementById('total-steps').textContent = 9;
+            
+            // 确保只有步骤1是显示的
+            document.querySelectorAll('.step').forEach(step => {
+                if (step.id !== 'step1') {
+                    step.classList.add('hidden');
+                } else {
+                    step.classList.remove('hidden');
+                }
+            });
+            
+            // 初始化量表
+            initScales();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 初始化进度条为步骤1
+            updateProgressBar(1);
+            
+            console.log("实验初始化完成，条件:", experimentData.condition);
+        });
+
+        // 初始化所有7点量表
+        function initScales() {
+            // 需要初始化的量表ID数组
+            const scaleIds = [
+                'time-perception-scale',
+                'speed-perception-scale', 
+                'warmth-scale',
+                'expertise-scale',
+                'trust-scale',
+                'bank-impression-scale',
+                'investment-exp-scale'
+            ];
+            
+            scaleIds.forEach(scaleId => {
+                const container = document.getElementById(scaleId);
+                if (container) {
+                    container.innerHTML = ''; // 清空容器
+                    for (let i = 1; i <= 7; i++) {
+                        const optionDiv = document.createElement('div');
+                        optionDiv.className = 'scale-option';
+                        
+                        const input = document.createElement('input');
+                        input.type = 'radio';
+                        input.name = scaleId;
+                        input.value = i;
+                        input.id = `${scaleId}-${i}`;
+                        
+                        const label = document.createElement('label');
+                        label.htmlFor = `${scaleId}-${i}`;
+                        label.textContent = i;
+                        
+                        optionDiv.appendChild(input);
+                        optionDiv.appendChild(label);
+                        container.appendChild(optionDiv);
+                        
+                        // 添加点击事件
+                        input.addEventListener('change', function() {
+                            // 保存数据
+                            experimentData.steps[scaleId] = this.value;
+                            // 检查是否所有量表都已填写
+                            checkScalesCompletion();
+                        });
+                    }
+                }
+            });
+        }
+
+        // 检查所有量表是否已填写
+        function checkScalesCompletion() {
+            // 在步骤6中检查量表完成情况
+            const step6 = document.getElementById('step6');
+            if (!step6.classList.contains('hidden')) {
+                const requiredScales = [
+                    'time-perception-scale',
+                    'speed-perception-scale',
+                    'warmth-scale',
+                    'expertise-scale'
+                ];
+                
+                const allCompleted = requiredScales.every(scaleId => {
+                    const selected = document.querySelector(`input[name="${scaleId}"]:checked`);
+                    return selected !== null;
+                });
+                
+                const continueBtn = document.getElementById('to-step7');
+                if (continueBtn) {
+                    continueBtn.disabled = !allCompleted;
+                }
+            }
+            
+            // 在步骤7中检查量表完成情况
+            const step7 = document.getElementById('step7');
+            if (!step7.classList.contains('hidden')) {
+                const requiredScales = [
+                    'trust-scale',
+                    'bank-impression-scale',
+                    'investment-exp-scale'
+                ];
+                
+                const allCompleted = requiredScales.every(scaleId => {
+                    const selected = document.querySelector(`input[name="${scaleId}"]:checked`);
+                    return selected !== null;
+                });
+                
+                const continueBtn = document.getElementById('to-step8');
+                if (continueBtn) {
+                    continueBtn.disabled = !allCompleted;
+                }
+            }
+        }
+
+        // 设置所有事件监听器
+        function setupEventListeners() {
+            console.log("设置事件监听器...");
+            
+            // 进入全屏按钮
+            document.getElementById('enter-fullscreen').addEventListener('click', enterFullscreen);
+            
+            // 步骤导航按钮
+            document.getElementById('to-step3').addEventListener('click', () => goToStep(3));
+            document.getElementById('to-step4').addEventListener('click', () => goToStep(4));
+            document.getElementById('to-step6').addEventListener('click', () => goToStep(6));
+            document.getElementById('to-step7').addEventListener('click', () => goToStep(7));
+            document.getElementById('to-step8').addEventListener('click', () => goToStep(8));
+            document.getElementById('to-step9').addEventListener('click', () => goToStep(9));
+            
+            // 退出全屏按钮
+            document.getElementById('exit-fullscreen').addEventListener('click', exitFullscreen);
+            
+            // 选择选项A或B
+            document.querySelectorAll('.choice-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // 移除之前的选择
+                    document.querySelectorAll('.choice-option').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    
+                    // 标记当前选择
+                    this.classList.add('selected');
+                    
+                    // 启用继续按钮
+                    document.getElementById('to-step6').disabled = false;
+                    
+                    // 保存选择
+                    const choice = this.getAttribute('data-choice');
+                    experimentData.steps.choice = choice;
+                    experimentData.steps.choiceText = choice === 'A' ? '立即获得￥500' : '30天后获得￥550';
+                });
+            });
+            
+            // 注意力检查
+            document.querySelectorAll('input[name="attention"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.checked) {
+                        experimentData.steps.attentionCheck = this.value;
+                        experimentData.steps.attentionCheckCorrect = this.value === '50000';
+                    }
+                });
+            });
+            
+            // 年龄
+            document.getElementById('age').addEventListener('change', function() {
+                experimentData.steps.age = this.value;
+                checkStep8Completion();
+            });
+            
+            // 性别
+            document.getElementById('gender').addEventListener('change', function() {
+                experimentData.steps.gender = this.value;
+                checkStep8Completion();
+            });
+            
+            // 教育程度
+            document.getElementById('education').addEventListener('change', function() {
+                experimentData.steps.education = this.value;
+                checkStep8Completion();
+            });
+            
+            // 监听全屏变化
+            document.addEventListener('fullscreenchange', updateFullscreenWarning);
+            document.addEventListener('webkitfullscreenchange', updateFullscreenWarning);
+            document.addEventListener('mozfullscreenchange', updateFullscreenWarning);
+            document.addEventListener('MSFullscreenChange', updateFullscreenWarning);
+            
+            // 新增：数据下载按钮事件
+            document.getElementById('download-data').addEventListener('click', downloadExperimentData);
+            document.getElementById('copy-data').addEventListener('click', copyDataToClipboard);
+            
+            console.log("事件监听器设置完成");
+        }
+
+        // 检查步骤8的完成情况
+        function checkStep8Completion() {
+            const step8 = document.getElementById('step8');
+            if (!step8.classList.contains('hidden')) {
+                const attentionChecked = document.querySelector('input[name="attention"]:checked');
+                const age = document.getElementById('age').value;
+                const gender = document.getElementById('gender').value;
+                const education = document.getElementById('education').value;
+                
+                const allCompleted = attentionChecked && age && gender && education;
+                document.getElementById('to-step9').disabled = !allCompleted;
+            }
+        }
+
+        // 更新进度条
+        function updateProgressBar(stepNumber) {
+            const progress = (stepNumber / 9) * 100;
+            document.getElementById('progress').style.width = `${progress}%`;
+            document.getElementById('current-step').textContent = stepNumber;
+        }
+
+        // 进入全屏模式
+        function enterFullscreen() {
+            console.log("进入全屏模式...");
+            const elem = document.documentElement;
+            
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+            }
+            
+            // 进入步骤2
+            goToStep(2);
+        }
+
+        // 退出全屏模式
+        function exitFullscreen() {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+            }
+        }
+
+        // 更新全屏警告显示
+        function updateFullscreenWarning() {
+            const warning = document.getElementById('fullscreen-warning');
+            const isFullscreen = document.fullscreenElement || 
+                                document.webkitFullscreenElement || 
+                                document.mozFullScreenElement || 
+                                document.msFullscreenElement;
+            
+            if (isFullscreen) {
+                warning.classList.add('hidden');
+            } else {
+                warning.classList.remove('hidden');
+            }
+        }
+
+        // 导航到指定步骤
+        function goToStep(stepNumber) {
+            console.log(`跳转到步骤 ${stepNumber}`);
+            
+            // 隐藏所有步骤
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.add('hidden');
+            });
+            
+            // 显示目标步骤
+            const targetStep = document.getElementById(`step${stepNumber}`);
+            if (targetStep) {
+                targetStep.classList.remove('hidden');
+                
+                // 更新进度条
+                updateProgressBar(stepNumber);
+                
+                // 特殊步骤处理
+                if (stepNumber === 2) {
+                    setupAICondition();
+                } else if (stepNumber === 3) {
+                    startAIChat();
+                } else if (stepNumber === 4) {
+                    startWaitingTimer();
+                } else if (stepNumber === 9) {
+                    completeExperiment();
+                }
+                
+                // 保存步骤开始时间
+                experimentData.steps[`step${stepNumber}Start`] = new Date().toISOString();
+                
+                // 如果是从上一步来的，保存上一步的结束时间
+                if (stepNumber > 1) {
+                    experimentData.steps[`step${stepNumber-1}End`] = new Date().toISOString();
+                }
+            }
+        }
+
+        // 设置AI条件（显示对应的图片）
+        function setupAICondition() {
+            const avatarContainer = document.getElementById('ai-avatar-container');
+            const avatarUrl = getAIAvatarUrl(experimentData.condition);
+            
+            avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="AI助手" class="ai-avatar">`;
+            
+            // 保存条件信息
+            experimentData.steps.condition = experimentData.condition;
+        }
+
+        // 开始AI聊天
+        function startAIChat() {
+            const chatAiAvatar = document.getElementById('chat-ai-avatar');
+            const avatarUrl = getAIAvatarUrl(experimentData.condition);
+            
+            chatAiAvatar.innerHTML = `<img src="${avatarUrl}" alt="AI助手" style="width: 30px; height: 30px; border-radius: 50%;">`;
+            
+            // 清空聊天记录
+            document.getElementById('chat-messages').innerHTML = '';
+            
+            // 重置问题索引
+            currentQuestionIndex = 0;
+            
+            // 显示第一个问题
+            showNextQuestion();
+        }
+
+        // 显示下一个问题
+        function showNextQuestion() {
+            if (currentQuestionIndex >= aiQuestions.length) {
+                // 所有问题已回答，显示继续按钮
+                document.getElementById('to-step4').classList.remove('hidden');
+                return;
+            }
+            
+            const question = aiQuestions[currentQuestionIndex];
+            const chatMessages = document.getElementById('chat-messages');
+            const chatInputArea = document.getElementById('chat-input-area');
+            
+            // 显示AI的问题
+            const aiMessage = document.createElement('div');
+            aiMessage.className = 'message ai-message';
+            aiMessage.innerHTML = `
+                <img src="${getAIAvatarUrl(experimentData.condition)}" alt="AI助手" class="message-avatar">
+                <div class="message-content">${question.text}</div>
+            `;
+            chatMessages.appendChild(aiMessage);
+            
+            // 滚动到底部
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // 设置输入区域
+            chatInputArea.innerHTML = '';
+            
+            if (question.type === 'number') {
+                chatInputArea.innerHTML = `
+                    <input type="number" id="chat-input-${question.id}" class="chat-input" placeholder="${question.placeholder}" min="1" max="20">
+                    <button class="chat-input-btn" id="chat-submit">发送</button>
+                `;
+                
+                const input = document.getElementById(`chat-input-${question.id}`);
+                const submitBtn = document.getElementById('chat-submit');
+                
+                // 按Enter键发送
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        submitAnswer();
+                    }
+                });
+                
+                submitBtn.addEventListener('click', submitAnswer);
+            } else if (question.type === 'radio') {
+                const optionsHtml = question.options.map((option, index) => `
+                    <div style="margin-bottom: 8px;">
+                        <input type="radio" id="option-${question.id}-${index}" name="${question.id}" value="${option}">
+                        <label for="option-${question.id}-${index}">${option}</label>
+                    </div>
+                `).join('');
+                
+                chatInputArea.innerHTML = `
+                    <div id="radio-options-${question.id}">
+                        ${optionsHtml}
+                    </div>
+                    <button class="chat-input-btn" id="chat-submit" style="margin-top: 10px;">发送</button>
+                `;
+                
+                const submitBtn = document.getElementById('chat-submit');
+                submitBtn.addEventListener('click', submitAnswer);
+            }
+            
+            function submitAnswer() {
+                let answer;
+                
+                if (question.type === 'number') {
+                    const input = document.getElementById(`chat-input-${question.id}`);
+                    answer = input.value.trim();
+                    
+                    if (!answer || isNaN(answer) || parseInt(answer) < 1 || parseInt(answer) > 20) {
+                        alert('请输入有效的家庭人数（1-20）');
+                        return;
+                    }
+                } else if (question.type === 'radio') {
+                    const selected = document.querySelector(`input[name="${question.id}"]:checked`);
+                    if (!selected) {
+                        alert('请选择一个选项');
+                        return;
+                    }
+                    answer = selected.value;
+                }
+                
+                // 保存答案
+                experimentData.steps[question.id] = answer;
+                
+                // 显示用户的回答
+                const userMessage = document.createElement('div');
+                userMessage.className = 'message user-message';
+                userMessage.innerHTML = `
+                    <div class="message-content">${answer}</div>
+                    <img src="https://img.icons8.com/color/96/000000/user.png" alt="用户" class="message-avatar">
+                `;
+                chatMessages.appendChild(userMessage);
+                
+                // 滚动到底部
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                // 清空输入区域
+                chatInputArea.innerHTML = '';
+                
+                // 移动到下一个问题
+                currentQuestionIndex++;
+                
+                // 延迟一点显示下一个问题，模拟AI思考
+                setTimeout(showNextQuestion, 500);
+            }
+        }
+
+        // 开始等待计时器
+        function startWaitingTimer() {
+            let seconds = 15;
+            const timerElement = document.getElementById('timer');
+            
+            const countdown = setInterval(() => {
+                seconds--;
+                timerElement.textContent = seconds;
+                
+                if (seconds <= 0) {
+                    clearInterval(countdown);
+                    // 等待结束后自动进入下一步
+                    setTimeout(() => goToStep(5), 500);
+                }
+            }, 1000);
+            
+            // 保存等待开始时间
+            experimentData.steps.waitingStart = new Date().toISOString();
+        }
+
+        // 完成实验
+        function completeExperiment() {
+            // 记录结束时间
+            experimentData.endTime = new Date().toISOString();
+            
+            // 计算总时间（以秒为单位）
+            const start = new Date(experimentData.startTime);
+            const end = new Date(experimentData.endTime);
+            experimentData.totalTime = Math.round((end - start) / 1000);
+            
+            // 显示数据摘要
+            displayDataSummary();
+            
+            // 显示CSV数据预览
+            displayCSVPreview();
+            
+            // 在实际应用中，这里应该将数据发送到服务器
+            console.log('实验数据:', experimentData);
+            
+            // 自动保存到本地存储作为备份
+            saveToLocalStorage();
+        }
+
+        // 显示数据摘要
+        function displayDataSummary() {
+            const summaryContainer = document.getElementById('data-summary-content');
+            
+            let summaryHTML = `
+                <p><strong>参与者ID:</strong> ${experimentData.participantId}</p>
+                <p><strong>实验条件:</strong> ${experimentData.condition === 'robot' ? '机器人形象' : 
+                                               experimentData.condition === 'male' ? '男性形象' : '女性形象'}</p>
+                <p><strong>选择:</strong> ${experimentData.steps.choiceText || '未选择'}</p>
+                <p><strong>家庭规模:</strong> ${experimentData.steps['family-size'] || '未填写'}</p>
+                <p><strong>就业状况:</strong> ${experimentData.steps.employment || '未选择'}</p>
+                <p><strong>风险偏好:</strong> ${experimentData.steps['risk-preference'] || '未选择'}</p>
+                <p><strong>总用时:</strong> ${experimentData.totalTime} 秒</p>
+                <p><strong>下载格式:</strong> CSV（可用Excel直接打开）</p>
+            `;
+            
+            summaryContainer.innerHTML = summaryHTML;
+        }
+
+        // 显示CSV数据预览
+        function displayCSVPreview() {
+            const csvPreview = document.getElementById('csv-preview');
+            const csvData = convertExperimentDataToCSV(experimentData);
+            csvPreview.textContent = csvData;
+        }
+
+        // 保存数据到本地存储
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('experimentData_' + experimentData.participantId, JSON.stringify(experimentData));
+                console.log('数据已备份到本地存储');
+            } catch (error) {
+                console.error('本地存储失败:', error);
+            }
+        }
+
+        // ========== CSV数据转换和下载功能 ==========
+        
+        // 将实验数据转换为CSV格式
+        function convertExperimentDataToCSV(data) {
+            // 扁平化数据
+            const flattenedData = flattenExperimentData(data);
+            
+            // 创建CSV行
+            const headers = Object.keys(flattenedData);
+            const values = headers.map(header => {
+                let value = flattenedData[header];
+                
+                // 处理包含逗号、引号或换行符的值
+                if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+                    value = '"' + value.replace(/"/g, '""') + '"';
+                }
+                
+                // 处理undefined或null值
+                if (value === undefined || value === null) {
+                    return '';
+                }
+                
+                return value;
+            });
+            
+            // 返回CSV格式
+            return headers.join(',') + '\n' + values.join(',');
+        }
+        
+        // 扁平化实验数据，将嵌套对象转换为单层结构
+        function flattenExperimentData(data, prefix = '') {
+            let result = {};
+            
+            for (const key in data) {
+                if (data.hasOwnProperty(key)) {
+                    const value = data[key];
+                    const fullKey = prefix ? `${prefix}.${key}` : key;
+                    
+                    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                        // 递归扁平化嵌套对象
+                        const flattened = flattenExperimentData(value, fullKey);
+                        result = { ...result, ...flattened };
+                    } else {
+                        // 将值转换为字符串
+                        if (value === undefined || value === null) {
+                            result[fullKey] = '';
+                        } else {
+                            result[fullKey] = String(value);
+                        }
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        // 下载实验数据（CSV格式）
+        function downloadExperimentData() {
+            try {
+                // 将数据转换为CSV格式
+                const csvData = convertExperimentDataToCSV(experimentData);
+                
+                // 创建Blob对象
+                const dataBlob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+                
+                // 创建下载链接
+                const downloadLink = document.createElement('a');
+                
+                // 生成文件名：包含参与者ID和时间戳
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                const fileName = `AI决策实验数据_${experimentData.participantId}_${timestamp}.csv`;
+                
+                // 设置下载属性
+                downloadLink.href = URL.createObjectURL(dataBlob);
+                downloadLink.download = fileName;
+                
+                // 添加到DOM并触发点击
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                
+                // 清理
+                document.body.removeChild(downloadLink);
+                URL.revokeObjectURL(downloadLink.href);
+                
+                // 显示成功消息
+                showSuccessMessage('CSV数据文件已开始下载，请检查您的下载文件夹。');
+                
+                // 记录下载事件
+                experimentData.downloadTime = new Date().toISOString();
+                
+            } catch (error) {
+                console.error('下载失败:', error);
+                showErrorMessage('下载失败，请尝试复制数据或截图保存。');
+            }
+        }
+
+        // 复制数据到剪贴板（复制JSON格式，因为结构更完整）
+        function copyDataToClipboard() {
+            try {
+                // 复制JSON格式数据
+                const dataStr = JSON.stringify(experimentData, null, 2);
+                
+                // 使用现代剪贴板API
+                navigator.clipboard.writeText(dataStr).then(() => {
+                    showSuccessMessage('数据已复制到剪贴板！（JSON格式）');
+                    
+                    // 记录复制事件
+                    experimentData.copyTime = new Date().toISOString();
+                    
+                }).catch(err => {
+                    // 如果现代API失败，使用传统方法
+                    const textArea = document.createElement('textarea');
+                    textArea.value = dataStr;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    
+                    showSuccessMessage('数据已复制到剪贴板！（JSON格式）');
+                    experimentData.copyTime = new Date().toISOString();
+                });
+                
+            } catch (error) {
+                console.error('复制失败:', error);
+                showErrorMessage('复制失败，请尝试截图保存数据。');
+            }
+        }
+
+        // 显示成功消息
+        function showSuccessMessage(message) {
+            const successMsg = document.getElementById('success-message');
+            const errorMsg = document.getElementById('error-message');
+            
+            errorMsg.style.display = 'none';
+            successMsg.textContent = '✓ ' + message;
+            successMsg.style.display = 'block';
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                successMsg.style.display = 'none';
+            }, 5000);
+        }
+
+        // 显示错误消息
+        function showErrorMessage(message) {
+            const successMsg = document.getElementById('success-message');
+            const errorMsg = document.getElementById('error-message');
+            
+            successMsg.style.display = 'none';
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+            
+            // 5秒后自动隐藏
+            setTimeout(() => {
+                errorMsg.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
